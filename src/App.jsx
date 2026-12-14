@@ -5,16 +5,10 @@ import SubmitModal from './SubmitModal';
 import ReviewModal from './ReviewModal';
 import './index.css';
 
-const MOCK_USERS = [
-  { id: 1, name: 'Alex (Staf)', role: 'staff', pin: '1111' },
-  { id: 2, name: 'Budi (Staf)', role: 'staff', pin: '2222' },
-  { id: 3, name: 'Sarah (Manajer)', role: 'manager', pin: '9999' },
-];
-
 const normalizeRoom = (row) => ({
   id: row.id,
   name: row.name,
-  category: row.category || 'Koridor N',
+  category: row.category || 'Umum',
   status: row.status,
   managerNotes: row.manager_notes || '',
   submission: row.submission || null,
@@ -24,6 +18,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [pinInput, setPinInput] = useState('');
   const [error, setError] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const [rooms, setRooms] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -82,17 +77,34 @@ export default function App() {
     setError('');
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const foundUser = MOCK_USERS.find((u) => u.pin === pinInput);
+    if (pinInput.length !== 4 || loggingIn) return;
 
-    if (foundUser) {
-      setCurrentUser(foundUser);
-      localStorage.setItem('inventory_user', JSON.stringify(foundUser));
-      setPinInput('');
-    } else {
-      setError('PIN salah. Coba 1111 (Staf) atau 9999 (Manajer)');
-      setPinInput('');
+    setLoggingIn(true);
+    setError('');
+
+    try {
+      const { data: foundUser, error: loginError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('pin', pinInput)
+        .maybeSingle();
+
+      if (loginError) throw loginError;
+
+      if (foundUser) {
+        setCurrentUser(foundUser);
+        localStorage.setItem('inventory_user', JSON.stringify(foundUser));
+        setPinInput('');
+      } else {
+        setError('PIN tidak terdaftar. Silakan periksa kembali PIN Anda.');
+        setPinInput('');
+      }
+    } catch (err) {
+      setError(`Gagal memverifikasi PIN: ${err.message}`);
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -241,23 +253,24 @@ export default function App() {
                 key={num}
                 type="button"
                 onClick={() => handleNumberClick(num.toString())}
+                disabled={loggingIn}
               >
                 {num}
               </button>
             ))}
-            <button type="button" className="btn-clear" onClick={handleClear}>
+            <button type="button" className="btn-clear" onClick={handleClear} disabled={loggingIn}>
               Hapus
             </button>
-            <button type="button" onClick={() => handleNumberClick('0')}>
+            <button type="button" onClick={() => handleNumberClick('0')} disabled={loggingIn}>
               0
             </button>
             <button
               type="button"
               className="btn-enter"
               onClick={handleLogin}
-              disabled={pinInput.length !== 4}
+              disabled={pinInput.length !== 4 || loggingIn}
             >
-              Masuk
+              {loggingIn ? '...' : 'Masuk'}
             </button>
           </div>
         </div>
