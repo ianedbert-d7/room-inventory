@@ -48,10 +48,14 @@ export default function App() {
           supabase.from('rooms').select('*').order('id', { ascending: true }),
           supabase.from('activity_logs').select('*').order('id', { ascending: false }),
         ]);
+      const sortedRooms = (roomsData || [])
+        .map(normalizeRoom)
+        .sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
 
+      setRooms(sortedRooms);
       if (roomsError) throw roomsError;
       if (logsError) throw logsError;
-
+        
       setRooms((roomsData || []).map(normalizeRoom));
       setActivityLog(logsData || []);
     } catch (err) {
