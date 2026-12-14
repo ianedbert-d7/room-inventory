@@ -41,29 +41,29 @@ export default function App() {
   }, []);
 
   const fetchSupabaseData = async () => {
-    setLoadingData(true);
-    try {
-      const [{ data: roomsData, error: roomsError }, { data: logsData, error: logsError }] =
-        await Promise.all([
-          supabase.from('rooms').select('*').order('id', { ascending: true }),
-          supabase.from('activity_logs').select('*').order('id', { ascending: false }),
-        ]);
-      const sortedRooms = (roomsData || [])
-        .map(normalizeRoom)
-        .sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+  setLoadingData(true);
+  try {
+    const [{ data: roomsData, error: roomsError }, { data: logsData, error: logsError }] =
+      await Promise.all([
+        supabase.from('rooms').select('*').order('id', { ascending: true }),
+        supabase.from('activity_logs').select('*').order('id', { ascending: false }),
+      ]);
 
-      setRooms(sortedRooms);
-      if (roomsError) throw roomsError;
-      if (logsError) throw logsError;
-        
-      setRooms((roomsData || []).map(normalizeRoom));
-      setActivityLog(logsData || []);
-    } catch (err) {
-      setPopupMessage(`Gagal memuat data dari Supabase: ${err.message}`);
-    } finally {
-      setLoadingData(false);
-    }
-  };
+    if (roomsError) throw roomsError;
+    if (logsError) throw logsError;
+
+    const sortedRooms = (roomsData || [])
+      .map(normalizeRoom)
+      .sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+
+    setRooms(sortedRooms);
+    setActivityLog(logsData || []);
+  } catch (err) {
+    setPopupMessage(`Gagal memuat data dari Supabase: ${err.message}`);
+  } finally {
+    setLoadingData(false);
+  }
+};
 
   useEffect(() => {
     fetchSupabaseData();
